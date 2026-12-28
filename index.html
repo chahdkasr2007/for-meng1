@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>新年快乐, Meng Long</title>
+<meta name="claude:search" content="A New Year greeting for Meng Long. Open a cute pink envelope to read a love letter in Chinese, then watch blue butterflies swirl and bring a pink bouquet of roses and lilies into bloom.">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#ffe8f1}
+html,body{height:100%;margin:0}
+body{font-family:'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#7a3558;background:#ffe8f1;overflow:hidden;transition:background 1.5s,color 1.5s}
+body.night{background:#07040a;color:#e6f0ff}
+:root:has(.night){background:#07040a}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px}
+h1{position:absolute;top:4vh;margin:0;width:100%;text-align:center;font-weight:400;font-size:clamp(28px,8.5vw,46px)}
+#env{position:relative;width:260px;height:170px;margin-top:110px;background:#f59ab9;border-radius:18px;animation:bob 2.4s ease-in-out infinite}
+#env i{position:absolute;inset:0;border-radius:18px}
+.flap{background:#e97ba3;clip-path:polygon(0 0,100% 0,50% 60%);transform-origin:top;transition:transform .6s;z-index:4}
+.front{background:#ffb6ce;clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%);z-index:3}
+.face{position:absolute;z-index:5;left:0;right:0;top:78px;text-align:center;font-size:44px;transition:.4s}
+.face small{display:block;font-size:20px;color:#a83e6b}
+.open .flap{transform:rotateX(180deg);z-index:1}
+.open .face{top:110px}
+#letter{position:absolute;left:14px;right:14px;top:16px;height:140px;background:#fffafc;border-radius:12px;z-index:2;overflow:auto;box-sizing:border-box;padding:14px 18px;font-size:18px;line-height:1.65;box-shadow:0 4px 20px #a83e6b33;transition:.8s .5s;opacity:0}
+#letter p{margin:0 0 6px}
+.open #letter{opacity:1;top:-230px;height:360px;left:-30px;right:-30px;z-index:6}
+.open{margin-top:250px!important;animation:none!important}
+nav{display:flex;gap:14px}
+button{font-family:inherit;font-size:22px;border:3px solid #fff;border-radius:40px;padding:10px 30px;background:#ec6798;color:#fff;box-shadow:0 5px 0 #c44777}
+button:active{transform:translateY(4px);box-shadow:none}
+button:disabled{opacity:.45}
+@keyframes bob{50%{transform:translateY(-10px) rotate(2deg)}}
+</style>
+</head>
+<body>
+<canvas id="g"></canvas>
+<canvas id="fx"></canvas>
+<main>
+<h1 id="title">你有一封信 💌</h1>
+<div id="env">
+<i class="flap"></i>
+<div id="letter">
+<p>亲爱的 Meng Long：</p>
+<p>新年快乐！🎉</p>
+<p>我真的好爱你。遇见你，是我今年遇到的最美好的事。</p>
+<p>我希望这只是我们故事的开始，以后还有很多很多美好的时刻在等着我们。</p>
+<p>我很爱你，也很在乎你，想和你一起走完这一生。💕</p>
+<p style="text-align:right">爱你的 Chahd</p>
+</div>
+<i class="front"></i>
+<div class="face">💗<small>给 Meng Long</small></div>
+</div>
+<nav><button id="open">打开</button><button id="next" disabled>下一步</button></nav>
+</main>
+<script>
+const c=document.getElementById('fx'),x=c.getContext('2d'),T=Math.PI*2,R=Math.random;
+let W,H,start=0;
+function size(){const d=Math.min(devicePixelRatio,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',size);size();
+document.getElementById('open').onclick=()=>{env.classList.add('open');next.disabled=false};
+const env=document.getElementById('env'),next=document.getElementById('next');
+next.onclick=()=>{env.remove();document.querySelector('nav').remove();document.body.className='night';title.textContent='新年快乐, Meng Long';start=performance.now()};
+const gc=document.getElementById('g'),gl=gc.getContext('webgl'),D=[];
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),cl=t=>Math.max(0,Math.min(1,t));
+const norm=v=>{const l=Math.hypot(...v)||1;return v.map(n=>n/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function surf(f,ns,nu,col,delay){
+ for(let i=0;i<=ns;i++)for(let j=0;j<=nu;j++){
+  const s=i/ns,u=j/nu*2-1,p=f(s,u),a=f(s+.01,u),b=f(s,u+.01);
+  const n=norm(cross(a.map((v,k)=>v-p[k]),b.map((v,k)=>v-p[k]))),c=col(s,u);
+  D.push(...p,...n,c[0]/255,c[1]/255,c[2]/255,delay+s*.5+R()*.15);
+ }}
+function place(dir){const n=norm(dir),t=norm(cross(n,[.3,.1,1])),b=cross(n,t),o=[n[0]*.92,n[1]*.72+.3,n[2]*.92];
+ return (x,y,h)=>[0,1,2].map(k=>o[k]+t[k]*x+b[k]*y+n[k]*h)}
+function lily(P,d,spin){
+ for(let p=0;p<6;p++){const q=spin+p*T/6,C=Math.cos(q),S=Math.sin(q),wide=p%2?.15:.11,lift=p%2?0:.035;
+  surf((s,u)=>{const w=wide*Math.sin(Math.PI*Math.pow(cl(s),.75))+.008,r=.47*s,y=u*w;
+   return P(C*r-S*y,S*r+C*y,lift+.36*s-.3*s*s*s+Math.abs(u)*w*.45-.03*Math.exp(-u*u*40))},84,54,
+  (s,u)=>{const e=Math.abs(u);let c=mix([150,12,80],[238,84,150],s);
+   c=mix(c,[255,226,238],cl((e-.55)*2.6)+cl((s-.86)*6));
+   if(e<.09&&s<.72)c=mix([120,6,60],[200,40,110],s);
+   if(s<.2)c=mix([170,200,110],c,s*5);
+   if(s<.6&&e<.6&&R()<.035)c=[105,0,45];return c},d)}
+ for(let i=0;i<6;i++){const q=spin+i+.5,at=s=>[Math.cos(q)*.2*s*s,Math.sin(q)*.2*s*s,.05+.33*s];
+  surf((s,u)=>{const a=at(s);return P(a[0]+u*.004,a[1],a[2])},60,2,()=>[214,226,150],d+.4);
+  surf((s,u)=>{const a=at(1),w=.017*Math.sin(Math.PI*cl(s))+.002;return P(a[0]+(s-.5)*.07,a[1]+u*w,a[2]+w*(1-u*u))},16,8,()=>[178,78,24],d+.6)}
+}
+function rose(P,d,dark,light){
+ [[3,.04,.17],[3,.07,.17],[4,.11,.16],[5,.15,.14],[5,.19,.11],[6,.23,.07]].forEach(([n,r,h],k)=>{
+  for(let p=0;p<n;p++){const a=p/n*T+k*1.1;
+   surf((s,u)=>{const v=s*(1-.2*u**4),q=a+u*3.9/n,rr=r*Math.sin(.25+v*1.3)+(k>2?cl(v-.75)**2*.8:0)+u*.006;
+    return P(Math.cos(q)*rr,Math.sin(q)*rr,h*v-(k>3?cl(v-.8)*.12:0))},30,40,
+   (s,u)=>mix(dark,light,cl(s*s*.8+(s>.93?.5:0)+k*.04-.05)),d+k*.05)}})}
+let i=0;const N=34;
+for(;i<N;i++){const y=1-(i+.5)/N*1.02,q=i*2.39996,r=Math.sqrt(1-y*y),dir=[Math.cos(q)*r,y+.12,Math.sin(q)*r],P=place(dir),d=2.6+i*.07;
+ if(i%3==1)lily(P,d,i);else if(i%2)rose(P,d,[150,58,92],[244,166,190]);else rose(P,d,[168,122,104],[252,230,208]);
+ if(i%2)for(const m of [-1,1])surf((s,u)=>P(m*(.1+s*.3),u*.11*Math.sin(Math.PI*cl(s))+m*s*.12,-.05-s*.08+u*u*.04),60,30,(s,u)=>mix([24,66,42],[88,140,80],Math.abs(u)<.07?1:s*.6),d)}
+for(let k=0;k<2;k++)surf((s,u)=>{const q=u*Math.PI,h=cl(s),top=.34-k*.14+.16*Math.abs(Math.sin(q*3.5+k)),r=(.16+h*(.98-k*.05))*(1+.07*h*Math.sin(q*13+k*2));
+  return [Math.cos(q)*r,-1.3+s*(top+1.3),Math.sin(q)*r]},190,620,
+ (s,u)=>s>.975?[255,224,234]:mix([138,62,90],[226,146,172],cl(.45+.4*Math.sin(u*Math.PI*13+k*2)+s*.25-k*.2)),.6+k*.3);
+surf((s,u)=>{const q=u*Math.PI,r=.16+s*.26*(1+.12*Math.sin(q*9));return [Math.cos(q)*r,-1.3-s*.34,Math.sin(q)*r]},60,300,(s,u)=>mix([160,80,108],[238,170,192],s),.6);
+const silk=(s,u)=>mix([214,196,206],[255,250,252],cl(1-Math.abs(u)*.7));
+surf((s,u)=>{const q=u*Math.PI,r=.2+.012*Math.cos(s*9);return [Math.cos(q)*r,-1.24+s*.1,Math.sin(q)*r]},30,240,silk,1.6);
+for(const m of [-1,1]){
+ surf((s,u)=>{const q=s*Math.PI;return [m*.4*Math.sin(q),-1.19+.13*Math.sin(2*q)+u*.07*Math.sin(q),.24+.09*Math.sin(q)]},130,40,silk,1.8);
+ surf((s,u)=>[m*(.03+.27*s)+u*.05,-1.22-.46*s,.24+.1*Math.sin(s*3)],130,28,silk,2)}
+const data=new Float32Array(D),count=data.length/10;D.length=0;
+const prog=gl.createProgram();
+for(const [type,src] of [[gl.VERTEX_SHADER,`attribute vec3 p,n,c;attribute float d;uniform float t,a,k;uniform vec2 v;varying vec3 col;
+void main(){float e=clamp((t-d)/1.4,0.,1.);e=1.-pow(1.-e,3.);
+float w=a+(1.-e)*3.;mat3 Y=mat3(cos(w),0,-sin(w),0,1,0,sin(w),0,cos(w)),X=mat3(1,0,0,0,.93,.37,0,-.37,.93);
+vec3 q=p;q.xz*=.15+.85*e;q.y=mix(-1.5,p.y,e);q=X*Y*q;vec3 m=X*Y*n;if(m.z<0.)m=-m;
+float f=6./(6.-q.z);gl_Position=vec4(q.x*f*k/v.x,(q.y+.05)*f*k/v.y-.1,-q.z/4.,1);if(t<d)gl_Position.x=9.;
+gl_PointSize=max(1.5,k*.012*f);
+float l=max(dot(m,normalize(vec3(-.4,.6,.7))),0.);col=c*(.48+.62*l)*(.8+.2*clamp(q.z+.8,0.,1.))+pow(l,12.)*.14+(1.-e)*.3;}`],
+ [gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 col;void main(){vec2 o=gl_PointCoord-.5;gl_FragColor=vec4(col*(1.06-dot(o,o)*.7),1);}`]]){
+ const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);gl.attachShader(prog,s)}
+gl.linkProgram(prog);gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+[['p',3,0],['n',3,3],['c',3,6],['d',1,9]].forEach(([nm,len,off])=>{const l=gl.getAttribLocation(prog,nm);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,len,gl.FLOAT,false,40,off*4)});
+const U=n=>gl.getUniformLocation(prog,n);
+function bouquet(t,s){const d=Math.min(devicePixelRatio,2),w=W*d|0,h=H*d|0;
+ if(gc.width!=w||gc.height!=h){gc.width=w;gc.height=h;gl.viewport(0,0,w,h)}
+ gl.uniform1f(U('t'),t);gl.uniform1f(U('a'),Math.sin(s*.35)*.55);gl.uniform1f(U('k'),Math.min(w/2.7,h/4));gl.uniform2f(U('v'),w/2,h/2);
+ gl.drawArrays(gl.POINTS,0,count)}
+function fly(X,Y,s,t,a){x.save();x.translate(X,Y);x.rotate(a);x.scale(s*(.25+.75*Math.abs(Math.sin(t*9))),s);
+ x.shadowColor='#4aa8ff';x.shadowBlur=14;
+ for(const m of [-1,1]){const w=x.createRadialGradient(0,0,2,m*12,-4,32);w.addColorStop(0,'#10206a');w.addColorStop(.55,'#2f8fff');w.addColorStop(.9,'#7fd0ff');w.addColorStop(1,'#14204a');x.fillStyle=w;x.beginPath();x.moveTo(0,0);x.bezierCurveTo(m*14,-28,m*36,-18,m*20,0);x.bezierCurveTo(m*30,14,m*12,28,0,4);x.fill();
+  x.fillStyle='#a8dcff';x.beginPath();x.ellipse(m*13,-8,6,4,m*-.6,0,T);x.fill()}
+ x.fillStyle='#14204a';x.fillRect(-1.5,-10,3,22);x.restore()}
+function draw(now){
+ x.clearRect(0,0,W,H);const s=now/1000;
+ if(!start){
+  x.font='20px serif';
+  for(let i=0;i<14;i++)x.fillText(i%3?'💗':'✨',(i*83%97)/97*W+Math.sin(s+i)*12,H-((s*22+i*97)%(H+40)));
+  for(let i=0;i<3;i++)fly(W*(.2+.3*i)+Math.sin(s*.8+i*2)*40,H*.16+Math.cos(s*1.3+i)*30+(i%2)*40,.7,s+i,Math.sin(s+i)*.3);
+ }else{
+  const t=(now-start)/1000,k=Math.min(W/340,H/560),cx=W/2,cy=H*.54;
+  x.fillStyle='#fff';for(let i=0;i<50;i++){x.globalAlpha=.3+.3*Math.sin(s*2+i);x.fillRect(i*137%W,i*89%H,2,2)}x.globalAlpha=1;
+  bouquet(t,s);
+  const calm=Math.min(1,Math.max(0,(t-6)/2));
+  for(let i=0;i<10;i++){
+   const at=q=>{const a=q*2.2+i*T/10,r=(150-40*calm+(i%3)*14)*k;
+    return [cx+Math.cos(a)*r,cy+(Math.sin(a)*r*.45-20*k)+(1-Math.min(1,q/5))*300*k+Math.sin(q*2+i)*40*k-(i%4)*28*k*calm]};
+   for(let j=1;j<9;j++){const [X,Y]=at(t-j*.07);x.fillStyle=`rgba(150,210,255,${.7-j*.08})`;x.fillRect(X+Math.sin(j*9+i)*5,Y,2.5,2.5)}
+   const [X,Y]=at(t);fly(X,Y,k*(.55+(i%3)*.15),s+i,Math.sin(s+i)*.4);
+  }
+ }
+ requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
